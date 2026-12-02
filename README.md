@@ -60,6 +60,33 @@ Then enable **Sun Energy** in **Plugins → Manage and Install Plugins… → In
 
 ---
 
+## Authors & AI Contributors
+
+### Project Author
+**Bartłomiej Szypuła**
+
+Responsible for the project concept, scientific and technical decisions, project development, verification and final implementation.
+
+### AI Development Contributor
+**Gemini 4 Neon**
+
+AI-assisted contribution:
+- Project architecture and conceptual design
+- Python code development and implementation
+- Algorithm design and optimization
+- Debugging and troubleshooting
+- Technical documentation
+
+### Acknowledgements
+
+This project was developed by Bartłomiej Szypuła with assistance from Gemini 4 Neon, a generative AI model.
+
+AI-generated suggestions, code and materials were reviewed, tested and integrated by the project author, who retains responsibility for the final implementation.
+
+The AI model is acknowledged as a supporting tool, not as a human author, legal person or owner of the project.
+
+---
+
 ## Author & License
 
 - **Author:** Bartłomiej Szypuła (`bartlomiej.szypula@us.edu.pl`)
