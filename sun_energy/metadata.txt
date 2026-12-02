@@ -1,0 +1,26 @@
+[general]
+name=Sun Energy
+qgisMinimumVersion=3.22
+qgisMaximumVersion=4.99
+description=Solar energy potential (POA) calculation using Open-Meteo (best_match) and elevation data from GUGiK (Poland) and global models (ALOS AW3D30, SRTM, Copernicus GLO-30).
+version=1.2.4
+author=Bartłomiej Szypuła
+email=bartlomiej.szypula@us.edu.pl
+about=The Sun Energy plugin calculates solar energy potential rasters [kWh/m²] and statistical summary tables (sum, mean, standard deviation, min, max) for raster (DSM/DEM), polygon, and point areas worldwide. It supports automatic downloading of DTM/DSM from GUGiK WCS services (Poland) as well as global 30 m elevation models: ALOS World 3D (AW3D30 DSM), SRTM GL1, and Copernicus DEM GLO-30, automatic background fetching of hourly Open-Meteo atmospheric data in best_match mode (ECMWF IFS + ERA5/ERA5-Land), an optional shading and Sky View Factor (SVF) module, flexible time aggregation (hours, days, weeks, months, years, total), and a built-in PL/ENG interface language switcher.
+tracker=https://github.com/barciuro/qgis-sun-energy/issues
+homepage=https://github.com/barciuro/qgis-sun-energy
+repository=https://github.com/barciuro/qgis-sun-energy
+category=Raster
+icon=icon.svg
+experimental=False
+deprecated=False
+tags=solar,sun,energy,photovoltaic,irradiance,dsm,dem,nmpt,gugik,alos,aw3d30,srtm,copernicus,open-meteo,raster,shading,svf
+supportsQt6=True
+changelog=
+    1.2.4 - Registered plugin under the QGIS Raster menu (addPluginToRasterMenu) and added metadata changelog for plugins.qgis.org.
+    1.2.3 - Added shared HTTP retry utility (5 attempts, Connection: close, live status logging, instant cancellation) across GUGiK WCS, Open-Meteo, and Global DEM modules.
+    1.2.2 - Updated author contact metadata and English plugin description.
+    1.2.0 - Added real-time PL/ENG interface language switcher.
+    1.1.3 - Fixed GUGiK WCS Float32 GeoTIFF format detection and WCS 2.0.1 fallback.
+    1.1.1 - Added full QGIS 4.x / PyQt6 compatibility (supportsQt6=True).
+    1.1.0 - Added global 30 m elevation models (ALOS AW3D30, SRTM GL1, Copernicus DEM GLO-30).
