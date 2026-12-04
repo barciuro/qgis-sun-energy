@@ -11,7 +11,7 @@ TRANSLATIONS = {
         # Plugin / Menu
         "action_title": "Sun Energy – Potencjał słoneczny",
         "action_tooltip": "Oblicz potencjał energii słonecznej (Open-Meteo + GUGiK / ALOS / SRTM / Copernicus / DSM)",
-        "window_title": "Sun Energy – Potencjał energii słonecznej (v1.2.4)",
+        "window_title": "Sun Energy – Potencjał energii słonecznej (v1.2.5)",
         "lang_label": "Język / Language:",
 
         # Section 1: Area
@@ -138,7 +138,7 @@ TRANSLATIONS = {
         # Plugin / Menu
         "action_title": "Sun Energy – Solar Potential",
         "action_tooltip": "Calculate solar energy potential (Open-Meteo + GUGiK / ALOS / SRTM / Copernicus / DSM)",
-        "window_title": "Sun Energy – Solar Energy Potential (v1.2.4)",
+        "window_title": "Sun Energy – Solar Energy Potential (v1.2.5)",
         "lang_label": "Language / Język:",
 
         # Section 1: Area
@@ -271,7 +271,7 @@ def get_saved_language():
             if lang in SUPPORTED_LANGUAGES:
                 return lang
         except Exception:
-            pass
+            return "pl"
     return "pl"
 
 
@@ -282,7 +282,8 @@ def save_language(lang):
         try:
             QgsSettings().setValue("sun_energy/language", lang)
         except Exception:
-            pass
+            return False
+    return True
 
 
 def tr(key, lang="pl", **kwargs):

@@ -68,8 +68,8 @@ def fetch_open_meteo_best_match(
             body = ""
             try:
                 body = err.read().decode("utf-8", errors="replace")
-            except Exception:
-                pass
+            except (OSError, ValueError):
+                body = ""
             raise RuntimeError(
                 f"Błąd Open-Meteo API (HTTP {err.code}). "
                 f"Sprawdź zakres dat (Archive API wymaga dat archiwalnych z ok. 5-dniowym opóźnieniem). "
@@ -86,8 +86,9 @@ def fetch_open_meteo_best_match(
         if cache is not None:
             try:
                 cache.set(lat, lon, start_date, end_date, payload, model="best_match")
-            except Exception:
-                pass
+            except Exception as cache_err:
+                if log_cb:
+                    log_cb(f"Open-Meteo cache write skipped: {cache_err}")
 
     hourly = payload["hourly"]
     times = hourly["time"]

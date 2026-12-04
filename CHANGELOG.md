@@ -2,6 +2,12 @@
 
 All notable changes to the **Sun Energy** QGIS plugin are documented in this file.
 
+## [1.2.5] - 2026-12-05
+### Security & Changed
+- Replaced `xml.etree.ElementTree` with native `qgis.PyQt.QtXml.QDomDocument` (namespace-safe, PyQt5/PyQt6 compatible) in `core/global_dem.py` and `core/gugik_wcs.py` (Bandit `B405`/`B314`).
+- Restricted HTTP requests in `core/http_utils.py` to `http`/`https` schemes via a dedicated `HTTPHandler`/`HTTPSHandler` opener instead of `urllib.request.urlopen` (Bandit `B310`).
+- Replaced all bare `try/except Exception: pass` blocks with explicit exception handling or diagnostic logging across `core/` and `gui/main_dialog.py` (Bandit `B110`).
+
 ## [1.2.4] - 2026-12-02
 ### Changed
 - Registered the plugin action under the QGIS **Raster** menu (`addPluginToRasterMenu` / `removePluginRasterMenu`) to match `category=Raster` in `metadata.txt`.

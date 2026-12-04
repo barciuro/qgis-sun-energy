@@ -4,12 +4,26 @@ import os
 import shutil
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
-USER_AGENT = "SunEnergy-QGIS-Plugin/1.2.4"
+USER_AGENT = "SunEnergy-QGIS-Plugin/1.2.5"
 DEFAULT_MAX_RETRIES = 5
 RETRY_WAIT_SECONDS = (2, 4, 6, 10)  # opóźnienia między próbami 1->2, 2->3, 3->4, 4->5
 TRANSIENT_HTTP_CODES = (408, 429, 500, 502, 503, 504)
+
+
+_HTTP_OPENER = urllib.request.build_opener(
+    urllib.request.HTTPHandler(),
+    urllib.request.HTTPSHandler(),
+)
+
+
+def _open_http_request(req, timeout):
+    scheme = urllib.parse.urlparse(req.full_url).scheme.lower()
+    if scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme: {scheme}")
+    return _HTTP_OPENER.open(req, timeout=timeout)
 
 
 def sleep_cancelable(seconds, is_canceled_cb=None):
@@ -59,7 +73,7 @@ def http_get_bytes(
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _open_http_request(req, timeout=timeout) as resp:
                 data = resp.read() if method != "HEAD" else b""
             if log_cb:
                 size_info = f"{len(data) / 1024:.1f} KB" if method != "HEAD" else "HEAD OK"
@@ -149,7 +163,7 @@ def http_download_file(
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp, open(tmp_path, "wb") as out_f:
+            with _open_http_request(req, timeout=timeout) as resp, open(tmp_path, "wb") as out_f:
                 shutil.copyfileobj(resp, out_f, length=65536)
             os.replace(tmp_path, dest_path)
             size_kb = os.path.getsize(dest_path) / 1024.0

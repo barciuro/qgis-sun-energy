@@ -3,7 +3,8 @@ import math
 import os
 import tempfile
 import urllib.parse
-import xml.etree.ElementTree as ET
+import logging
+from qgis.PyQt.QtXml import QDomDocument
 
 from .http_utils import DEFAULT_MAX_RETRIES, USER_AGENT, http_get_bytes
 
@@ -19,6 +20,27 @@ GUGIK_WCS_URLS = {
 }
 
 MAX_TILE_PIXELS = 1500
+
+
+def _parse_dom(xml_bytes):
+    doc = QDomDocument()
+    res = doc.setContent(xml_bytes)
+    ok = res[0] if isinstance(res, tuple) else bool(res)
+    return doc if ok else None
+
+
+def _iter_elements(node):
+    child = node.firstChild()
+    while not child.isNull():
+        if child.isElement():
+            el = child.toElement()
+            yield el
+            yield from _iter_elements(el)
+        child = child.nextSibling()
+
+
+def _local_tag(el):
+    return el.tagName().split(":")[-1]
 
 
 def discover_wcs_coverage(base_url, is_canceled_cb=None, log_cb=None):
@@ -40,13 +62,19 @@ def discover_wcs_coverage(base_url, is_canceled_cb=None, log_cb=None):
         log_cb=log_cb,
     )
 
-    root = ET.fromstring(xml_data)
+    doc = _parse_dom(xml_data)
+    if doc is None:
+        raise RuntimeError(f"Nieprawidłowy XML w GetCapabilities dla {base_url}")
     names = []
-    for elem in root.iter():
-        if elem.tag.split("}")[-1] == "CoverageOfferingBrief":
-            for child in elem:
-                if child.tag.split("}")[-1] == "name" and child.text:
-                    names.append(child.text.strip())
+    for elem in _iter_elements(doc.documentElement()):
+        if _local_tag(elem) == "CoverageOfferingBrief":
+            child = elem.firstChildElement()
+            while not child.isNull():
+                if _local_tag(child) == "name":
+                    txt = child.text().strip()
+                    if txt:
+                        names.append(txt)
+                child = child.nextSiblingElement()
 
     if not names:
         raise RuntimeError(f"Nie znaleziono pokryć w GetCapabilities dla {base_url}")
@@ -62,21 +90,25 @@ def parse_describe_coverage_formats(xml_bytes):
     Parsuje odpowiedź WCS 1.0.0 DescribeCoverage i zwraca uporządkowaną listę obsługiwanych formatów
     GeoTIFF/TIFF, z priorytetem dla nativeFormat i formatów numerycznych (GeoTIFF/Float32) przed image/tiff.
     """
-    root = ET.fromstring(xml_bytes)
+    doc = _parse_dom(xml_bytes)
+    if doc is None:
+        return []
     native_fmt = None
     formats = []
 
-    for elem in root.iter():
-        tag = elem.tag.split("}")[-1]
+    for elem in _iter_elements(doc.documentElement()):
+        tag = _local_tag(elem)
         if tag == "supportedFormats":
-            nf = elem.attrib.get("nativeFormat")
+            nf = elem.attribute("nativeFormat").strip()
             if nf:
-                native_fmt = nf.strip()
-            for child in elem:
-                if child.tag.split("}")[-1] == "formats" and child.text:
-                    val = child.text.strip()
+                native_fmt = nf
+            child = elem.firstChildElement()
+            while not child.isNull():
+                if _local_tag(child) == "formats":
+                    val = child.text().strip()
                     if val and val not in formats:
                         formats.append(val)
+                child = child.nextSiblingElement()
 
     def _priority(fmt):
         fl = fmt.lower()
@@ -184,8 +216,8 @@ def _inspect_raster_bytes(raw_bytes):
     finally:
         try:
             gdal.Unlink(vsi_name)
-        except Exception:
-            pass
+        except Exception as unlink_err:
+            logging.getLogger(__name__).debug("GDAL Unlink failed: %s", unlink_err)
 
 
 def _download_single_wcs_tile(

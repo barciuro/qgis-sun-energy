@@ -819,7 +819,7 @@ class SunEnergyDialog(QDialog):
             layer.setRenderer(renderer)
             layer.triggerRepaint()
         except Exception:
-            pass
+            return
 
     def _load_csv_table(self, csv_path, layer_name):
         encoded = urllib.parse.quote(csv_path.replace("\\", "/"))

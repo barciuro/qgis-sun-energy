@@ -6,7 +6,7 @@ import shutil
 import tempfile
 import urllib.error
 import urllib.parse
-import xml.etree.ElementTree as ET
+from qgis.PyQt.QtXml import QDomDocument
 
 from .http_utils import (
     DEFAULT_MAX_RETRIES,
@@ -69,21 +69,52 @@ def format_tile_coords(lat_int, lon_int, lat_digits=2):
     return f"{ns}{abs(lat_int):0{lat_digits}d}", f"{ew}{abs(lon_int):03d}"
 
 
+def _parse_dom(xml_bytes):
+    doc = QDomDocument()
+    res = doc.setContent(xml_bytes)
+    ok = res[0] if isinstance(res, tuple) else bool(res)
+    return doc if ok else None
+
+
+def _iter_elements(node):
+    child = node.firstChild()
+    while not child.isNull():
+        if child.isElement():
+            el = child.toElement()
+            yield el
+            yield from _iter_elements(el)
+        child = child.nextSibling()
+
+
+def _local_tag(el):
+    return el.tagName().split(":")[-1]
+
+
 def parse_s3_list_xml(xml_bytes):
     """Parsuje odpowiedź S3 ListObjectsV2 XML -> (lista_kluczy, lista_podkatalogów)."""
-    root = ET.fromstring(xml_bytes)
+    doc = _parse_dom(xml_bytes)
+    if doc is None:
+        return [], []
     keys = []
     prefixes = []
-    for elem in root.iter():
-        tag = elem.tag.split("}")[-1]
+    for elem in _iter_elements(doc.documentElement()):
+        tag = _local_tag(elem)
         if tag == "Contents":
-            for child in elem:
-                if child.tag.split("}")[-1] == "Key" and child.text:
-                    keys.append(child.text.strip())
+            child = elem.firstChildElement()
+            while not child.isNull():
+                if _local_tag(child) == "Key":
+                    txt = child.text().strip()
+                    if txt:
+                        keys.append(txt)
+                child = child.nextSiblingElement()
         elif tag == "CommonPrefixes":
-            for child in elem:
-                if child.tag.split("}")[-1] == "Prefix" and child.text:
-                    prefixes.append(child.text.strip())
+            child = elem.firstChildElement()
+            while not child.isNull():
+                if _local_tag(child) == "Prefix":
+                    txt = child.text().strip()
+                    if txt:
+                        prefixes.append(txt)
+                child = child.nextSiblingElement()
     return keys, prefixes
 
 
@@ -221,8 +252,8 @@ def _fetch_via_opentopo_rest_api(
             body = ""
             try:
                 body = err.read().decode("utf-8", errors="replace")
-            except Exception:
-                pass
+            except (OSError, ValueError):
+                body = ""
             raise RuntimeError(f"Błąd OpenTopography API (HTTP {err.code}): {body[:300]}")
 
         if data[:2] not in (b"II", b"MM"):
